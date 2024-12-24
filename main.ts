@@ -60,26 +60,38 @@ export default class BibLaTeXPlugin extends Plugin {
         for (const entry of entries) {
           const fields = entry.fields || {};
           const title = fields.title || "Untitled";
-          const authors = fields.author || "Unknown Author";
+          
+	// Robust handling of authors field
+	let authors;
+	if (Array.isArray(fields.author)) {
+	  authors = fields.author.map(author => author.name || "Unknown").join(", ");
+	} else if (typeof fields.author === "object") {
+	  authors = fields.author.name || "Unknown Author";
+	} else {
+	  authors = fields.author || "Unknown Author";
+	}
+
           const year = fields.year || "Unknown Year";
 
-          const replacements = {
-            type: entry.type || "Unknown Type",
-            authors,
-            title,
-            year,
-            abstract: fields.abstract || "No abstract provided.",
-            journaltitle: fields.journaltitle || "Unknown Journal",
-            keywords: fields.keywords || "None",
-            publisher: fields.publisher || "Unknown Publisher",
-            volume: fields.volume || "N/A",
-            issue: fields.issue || "N/A",
-            pages: fields.pages || "N/A",
-            doi: fields.doi || "N/A",
-            url: fields.url || "No URL provided"
-          };
+	const replacements = {
+	  type: String(entry.type || "Unknown Type"),
+	  authors: String(authors || "Unknown Author"),
+	  title: String(title || "Untitled"),
+	  year: String(fields.year || "Unknown Year"),
+	  abstract: String(fields.abstract || "No abstract provided."),
+	  journaltitle: String(fields.journaltitle || "Unknown Journal"),
+	  keywords: String(fields.keywords || "None"),
+	  publisher: String(fields.publisher || "Unknown Publisher"),
+	  volume: String(fields.volume || "N/A"),
+	  issue: String(fields.issue || "N/A"),
+	  pages: String(fields.pages || "N/A"),
+	  doi: String(fields.doi || "N/A"),
+	  url: String(fields.url || "No URL provided"),
+	};
 
-          const populatedContent = replacePlaceholders("# Template Content", replacements);
+
+	  const templateContent = await this.app.vault.read(templateFile); // Load the real template
+	  const populatedContent = replacePlaceholders(templateContent, replacements);
           const sanitizedTitle = sanitizeFileName(title);
           const sanitizedAuthors = sanitizeFileName(authors);
           const fileName = `LN ${sanitizedAuthors} ${year} ${sanitizedTitle}.md`;
