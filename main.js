@@ -1,7 +1,9 @@
 "use strict";
+var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __commonJS = (cb, mod) => function __require() {
   return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
@@ -18,6 +20,14 @@ var __copyProps = (to, from, except, desc) => {
   }
   return to;
 };
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+  // If the importer is in node compatibility mode or this is not an ESM
+  // file that has been converted to a CommonJS file using a Babel-
+  // compatible transform (i.e. "__esModule" has not been set), then set
+  // "default" to the CommonJS "module.exports" for node compatibility.
+  isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+  mod
+));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
 // node_modules/@unified-latex/unified-latex-util-print-raw/index.cjs
@@ -18269,7 +18279,7 @@ var require_verbatim = __commonJS({
     };
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.promises = exports2.Library = void 0;
-    exports2.parse = parse;
+    exports2.parse = parse2;
     var rx = __importStar(require_re());
     var yield_1 = require_yield();
     var ParsingError = class extends Error {
@@ -18653,7 +18663,7 @@ var require_verbatim = __commonJS({
       }
     };
     exports2.Library = Library;
-    function parse(input, options = {}) {
+    function parse2(input, options = {}) {
       const parser = new Library(input, options);
       parser.parse();
       return parser;
@@ -18673,7 +18683,7 @@ var require_jabref = __commonJS({
   "node_modules/@retorquere/bibtex-parser/jabref.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.parse = parse;
+    exports2.parse = parse2;
     function decode(s, sep = ";") {
       s = s.replace(/\r?\n/g, "");
       let pos = 0;
@@ -18694,7 +18704,7 @@ var require_jabref = __commonJS({
       }
       return records.reverse().filter((record) => record);
     }
-    function parse(comments) {
+    function parse2(comments) {
       const result = {
         root: [],
         groups: {}
@@ -27641,7 +27651,7 @@ var require_bibtex_parser = __commonJS({
     };
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.English = exports2.FieldMode = exports2.tokenize = exports2.toSentenceCase = void 0;
-    exports2.parse = parse;
+    exports2.parse = parse2;
     exports2.parseAsync = parseAsync;
     var unified_latex_util_replace_1 = require_unified_latex_util_replace();
     var unified_latex_util_pegjs_1 = require_unified_latex_util_pegjs();
@@ -28736,7 +28746,7 @@ ${entry.input}`, input: entry.input });
         return this.bib;
       }
     };
-    function parse(input, options = {}) {
+    function parse2(input, options = {}) {
       const parser = new BibTeXParser();
       return parser.parse(input, options);
     }
@@ -28757,11 +28767,10 @@ var import_obsidian3 = require("obsidian");
 
 // bibtexParser.ts
 var import_obsidian = require("obsidian");
-var BibtexParser = require_bibtex_parser();
+var bibtexParser = __toESM(require_bibtex_parser());
 function parseBibTeX(content) {
   try {
-    const parser = new BibtexParser.Parser();
-    const parsedResult = parser.parse(content);
+    const parsedResult = bibtexParser.parse(content);
     return parsedResult.entries;
   } catch (error) {
     console.error("Error parsing BibTeX:", error);
@@ -28783,6 +28792,9 @@ function replacePlaceholders(template, replacements) {
   });
 }
 function sanitizeFileName(name) {
+  if (typeof name !== "string") {
+    name = String(name || "");
+  }
   return name.replace(/[\/:*?"<>|]/g, "_").slice(0, 50);
 }
 async function saveMarkdownFile(folderPath, fileName, content) {

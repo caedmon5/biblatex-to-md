@@ -1,4 +1,3 @@
-
 // Module: markdownGenerator.ts
 // Responsible for generating Markdown files from BibTeX entries and templates
 
@@ -26,7 +25,10 @@ export function replacePlaceholders(template: string, replacements: Record<strin
  * @param name - The raw file name.
  * @returns A sanitized file name.
  */
-export function sanitizeFileName(name: string): string {
+export function sanitizeFileName(name: any): string {
+  if (typeof name !== "string") {
+    name = String(name || ""); // Convert non-strings to a string or default to an empty string
+  }
   return name.replace(/[\/:*?"<>|]/g, "_").slice(0, 50);
 }
 
@@ -46,3 +48,4 @@ export async function saveMarkdownFile(folderPath: string, fileName: string, con
     new Notice("Error creating Markdown file. Check console for details.");
   }
 }
+
