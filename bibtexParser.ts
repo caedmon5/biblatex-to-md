@@ -3,7 +3,7 @@
 // Responsible for parsing BibTeX files into structured data
 
 import { Notice } from "obsidian";
-const BibtexParser = require("@retorquere/bibtex-parser");
+import * as bibtexParser from "@retorquere/bibtex-parser";
 
 /**
  * Parses the content of a BibTeX file into structured entries.
@@ -12,8 +12,7 @@ const BibtexParser = require("@retorquere/bibtex-parser");
  */
 export function parseBibTeX(content: string): Array<any> {
   try {
-    const parser = new BibtexParser.Parser();
-    const parsedResult = parser.parse(content);
+    const parsedResult = bibtexParser.parse(content);
     return parsedResult.entries;
   } catch (error) {
     console.error("Error parsing BibTeX:", error);
