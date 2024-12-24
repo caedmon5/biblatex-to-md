@@ -28753,14 +28753,56 @@ __export(main_exports, {
   default: () => BibLaTeXPlugin
 });
 module.exports = __toCommonJS(main_exports);
+var import_obsidian3 = require("obsidian");
+
+// bibtexParser.ts
 var import_obsidian = require("obsidian");
 var BibtexParser = require_bibtex_parser();
+function parseBibTeX(content) {
+  try {
+    const parser = new BibtexParser.Parser();
+    const parsedResult = parser.parse(content);
+    return parsedResult.entries;
+  } catch (error) {
+    console.error("Error parsing BibTeX:", error);
+    new import_obsidian.Notice("Error parsing BibTeX. Check console for details.");
+    return [];
+  }
+}
+
+// markdownGenerator.ts
+var import_obsidian2 = require("obsidian");
+function replacePlaceholders(template, replacements) {
+  return template.replace(/{{(.*?)}}/g, (_, key) => {
+    const value = replacements[key.trim()];
+    if (value === void 0) {
+      console.warn(`Warning: No replacement found for placeholder "{{${key}}}".`);
+      return `{{${key}}}`;
+    }
+    return value;
+  });
+}
+function sanitizeFileName(name) {
+  return name.replace(/[\/:*?"<>|]/g, "_").slice(0, 50);
+}
+async function saveMarkdownFile(folderPath, fileName, content) {
+  try {
+    const filePath = `${folderPath}/${fileName}`;
+    await app.vault.create(filePath, content);
+    console.log(`Created Markdown file: ${filePath}`);
+  } catch (error) {
+    console.error(`Error creating Markdown file ${fileName}:`, error);
+    new import_obsidian2.Notice("Error creating Markdown file. Check console for details.");
+  }
+}
+
+// main.ts
 var DEFAULT_SETTINGS = {
   templatePath: "templates/bibtex-template.md"
   // Default template path
 };
-var BibLaTeXPlugin = class extends import_obsidian.Plugin {
-  // Plugin initialization and setup
+var BibLaTeXPlugin = class extends import_obsidian3.Plugin {
+  // Plugin initialization
   async onload() {
     console.log("BibLaTeX Plugin loaded.");
     await this.loadSettings();
@@ -28780,104 +28822,64 @@ var BibLaTeXPlugin = class extends import_obsidian.Plugin {
   async saveSettings() {
     await this.saveData(this.settings);
   }
+  // Refactored importBibTeX to use the new markdownGenerator module
   async importBibTeX() {
     const files = this.app.vault.getFiles().filter((file) => file.extension === "bib");
     console.log("Found .bib files:", files.map((file) => file.path));
     if (files.length === 0) {
-      new import_obsidian.Notice("No BibTeX files found in your vault.");
+      new import_obsidian3.Notice("No BibTeX files found in your vault.");
       return;
     }
-    const coreTemplatesSettings = this.app.internalPlugins.plugins["templates"]?.instance?.options;
-    const coreTemplateFolder = coreTemplatesSettings?.folder;
-    const templatePath = coreTemplateFolder ? `${coreTemplateFolder}/bibtex-template.md` : this.settings.templatePath;
-    const templateFile = this.app.vault.getAbstractFileByPath(templatePath);
-    if (!templateFile) {
-      new import_obsidian.Notice(`Template file not found: ${templatePath}`);
-      console.error(`Template file not found: ${templatePath}`);
-      return;
-    }
-    const templateContent = await this.app.vault.read(templateFile);
     for (const file of files) {
       try {
         const content = await this.app.vault.read(file);
-        console.log(`Processing file: ${file.path}`);
-        const parsedResult = BibtexParser.parse(content);
-        const parsedEntries = parsedResult.entries;
-        console.log("Parsed entries:", parsedEntries);
-        for (const entry of parsedEntries) {
-          console.log("Parsed entry:", entry);
+        const entries = parseBibTeX(content);
+        for (const entry of entries) {
           const fields = entry.fields || {};
           const title = fields.title || "Untitled";
-          let authors = fields.author || "Unknown Author";
-          if (typeof authors === "string") {
-            const authorParts = authors.replace(/[{}]/g, "").split(",");
-            authors = authorParts[0]?.trim() || "Unknown Author";
-          } else if (Array.isArray(authors)) {
-            authors = authors.map((a) => a.lastName || "Unknown").join(", ");
-          } else if (typeof authors === "object" && authors.lastName) {
-            authors = authors.lastName;
-          } else {
-            authors = String(authors);
-          }
-          const year = fields.date?.split("-")[0] || fields.year || "Unknown Year";
-          const abstract = fields.abstract || "No abstract provided.";
-          const journaltitle = fields.journaltitle || "Unknown Journal";
-          const keywords = fields.keywords || "None";
-          const populatedContent = templateContent.replace(/{{(.*?)}}/g, (_, key) => {
-            const replacements = {
-              type: entry.type || "Unknown Type",
-              authors,
-              title,
-              year,
-              abstract,
-              journaltitle,
-              keywords,
-              publisher: fields.publisher || "Unknown Publisher",
-              volume: fields.volume || "N/A",
-              issue: fields.issue || "N/A",
-              pages: fields.pages || "N/A",
-              doi: fields.doi || "N/A",
-              url: fields.url || "No URL provided"
-            };
-            const value = replacements[key.trim()];
-            if (value === void 0) {
-              console.warn(`Warning: No replacement found for placeholder "{{${key}}}".`);
-              return `{{${key}}}`;
-            }
-            return value;
-          });
-          const folderPath = "LN Literature Notes";
-          if (!this.app.vault.getAbstractFileByPath(folderPath)) {
-            await this.app.vault.createFolder(folderPath);
-          }
-          const sanitizedTitle = title.replace(/[\/\:*?"<>|]/g, "_").slice(0, 50);
-          const sanitizedAuthors = authors.replace(/[\/\:*?"<>|]/g, "_");
+          const authors = fields.author || "Unknown Author";
+          const year = fields.year || "Unknown Year";
+          const replacements = {
+            type: entry.type || "Unknown Type",
+            authors,
+            title,
+            year,
+            abstract: fields.abstract || "No abstract provided.",
+            journaltitle: fields.journaltitle || "Unknown Journal",
+            keywords: fields.keywords || "None",
+            publisher: fields.publisher || "Unknown Publisher",
+            volume: fields.volume || "N/A",
+            issue: fields.issue || "N/A",
+            pages: fields.pages || "N/A",
+            doi: fields.doi || "N/A",
+            url: fields.url || "No URL provided"
+          };
+          const populatedContent = replacePlaceholders("# Template Content", replacements);
+          const sanitizedTitle = sanitizeFileName(title);
+          const sanitizedAuthors = sanitizeFileName(authors);
           const fileName = `LN ${sanitizedAuthors} ${year} ${sanitizedTitle}.md`;
-          await this.app.vault.create(`${folderPath}/${fileName}`, populatedContent);
-          console.log(`Created Markdown file: ${folderPath}/${fileName}`);
+          await saveMarkdownFile("LN Literature Notes", fileName, populatedContent);
         }
       } catch (error) {
         console.error(`Error processing file ${file.path}:`, error);
       }
     }
-    new import_obsidian.Notice("BibTeX entries imported successfully!");
+    new import_obsidian3.Notice("BibTeX entries imported successfully!");
   }
-  // Plugin cleanup (optional, for when the plugin is disabled)
   onunload() {
     console.log("BibLaTeX Plugin unloaded.");
   }
 };
-var BibLaTeXPluginSettingTab = class extends import_obsidian.PluginSettingTab {
-  constructor(app, plugin) {
-    super(app, plugin);
+var BibLaTeXPluginSettingTab = class extends import_obsidian3.PluginSettingTab {
+  constructor(app2, plugin) {
+    super(app2, plugin);
     this.plugin = plugin;
   }
-  // Display settings in the Obsidian settings panel
   display() {
     const { containerEl } = this;
     containerEl.empty();
     containerEl.createEl("h2", { text: "Settings for BibLaTeX Plugin" });
-    new import_obsidian.Setting(containerEl).setName("Template Path").setDesc("Path to the template file for Markdown notes.").addText(
+    new import_obsidian3.Setting(containerEl).setName("Template Path").setDesc("Path to the template file for Markdown notes.").addText(
       (text) => text.setPlaceholder("Enter template path").setValue(this.plugin.settings.templatePath).onChange(async (value) => {
         console.log("Template Path: " + value);
         this.plugin.settings.templatePath = value;
