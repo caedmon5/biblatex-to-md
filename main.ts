@@ -54,6 +54,8 @@ export default class BibLaTeXPlugin extends Plugin {
 
 	  // Step 1: Define and validate the template file
 	  const templatePath = this.settings.templatePath || "default-template.md";
+	  console.log("Using template path:", templatePath);
+	  console.log("Template file resolved:", templateFile);
 	  const templateFile = this.app.vault.getAbstractFileByPath(templatePath);
 
 	  if (!templateFile) {

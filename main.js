@@ -28842,6 +28842,16 @@ var BibLaTeXPlugin = class extends import_obsidian3.Plugin {
       new import_obsidian3.Notice("No BibTeX files found in your vault.");
       return;
     }
+    const templatePath = this.settings.templatePath || "default-template.md";
+    console.log("Using template path:", templatePath);
+    console.log("Template file resolved:", templateFile);
+    const templateFile = this.app.vault.getAbstractFileByPath(templatePath);
+    if (!templateFile) {
+      new import_obsidian3.Notice(`Template file not found: ${templatePath}`);
+      console.error(`Template file not found: ${templatePath}`);
+      return;
+    }
+    const templateContent = await this.app.vault.read(templateFile);
     for (const file of files) {
       try {
         const content = await this.app.vault.read(file);
@@ -28873,8 +28883,8 @@ var BibLaTeXPlugin = class extends import_obsidian3.Plugin {
             doi: String(fields.doi || "N/A"),
             url: String(fields.url || "No URL provided")
           };
-          const templateContent = await this.app.vault.read(templateFile);
-          const populatedContent = replacePlaceholders(templateContent, replacements);
+          const templateContent2 = await this.app.vault.read(templateFile);
+          const populatedContent = replacePlaceholders(templateContent2, replacements);
           const sanitizedTitle = sanitizeFileName(title);
           const sanitizedAuthors = sanitizeFileName(authors);
           const fileName = `LN ${sanitizedAuthors} ${year} ${sanitizedTitle}.md`;
