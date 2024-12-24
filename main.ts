@@ -52,6 +52,20 @@ export default class BibLaTeXPlugin extends Plugin {
       return;
     }
 
+	  // Step 1: Define and validate the template file
+	  const templatePath = this.settings.templatePath || "default-template.md";
+	  const templateFile = this.app.vault.getAbstractFileByPath(templatePath);
+
+	  if (!templateFile) {
+	    new Notice(`Template file not found: ${templatePath}`);
+	    console.error(`Template file not found: ${templatePath}`);
+	    return;
+	  }
+
+	// step 2: Load the template content
+  const templateContent = await this.app.vault.read(templateFile);
+
+	// Proceed with processing the bibtex entries
     for (const file of files) {
       try {
         const content = await this.app.vault.read(file);
