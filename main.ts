@@ -103,6 +103,11 @@ sanitizeString(
 parseAuthors(authorsRaw: string | Array<any> | Object): Array<{ lastName: string; firstName: string }> {
     const parsedAuthors: Array<{ lastName: string; firstName: string }> = [];
 
+// Add fallback to editors or contributors if authorsRaw is empty
+    if (!authorsRaw && this.currentEntry) {
+        authorsRaw = this.currentEntry.editor || this.currentEntry.contributor || authorsRaw;
+    }
+
     if (typeof authorsRaw === "string") {
         const cleaned = authorsRaw.replace(/[{}]/g, "").trim(); // Remove braces
         const authorSplits = cleaned.split(/\s+and\s+/i);
